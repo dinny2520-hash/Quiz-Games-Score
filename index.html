@@ -58,6 +58,8 @@ label.f{display:block;font-weight:600;font-size:14px;color:var(--mute)}label.f>.
 .sm{width:auto;min-width:0}
 .ico{border:0;background:transparent;min-width:44px;min-height:44px;border-radius:9px;font-size:18px;color:var(--mute)}.ico:hover{background:#e6ebe5}
 .sw{display:flex;gap:12px;align-items:center;padding:10px 0;font-weight:600;min-height:44px}.sw input{width:22px;height:22px;accent-color:var(--green);flex:none}
+.rs{background:var(--card);border:1px solid var(--rule);border-radius:14px;margin-top:10px;padding:0 16px}.rs summary{display:flex;gap:12px;align-items:center;min-height:56px;cursor:pointer;list-style:none}.rs summary::-webkit-details-marker{display:none}.rs summary::after{content:'▾';color:var(--mute)}.rs[open] summary::after{content:'▴'}.rs .nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.an{border-top:1px solid var(--rule);padding:10px 0;overflow-wrap:anywhere}
 /* จอใหญ่ */
 .stage{min-height:100dvh;background:var(--road);color:#fff;display:flex;flex-direction:column}
 .bar{display:flex;align-items:center;gap:12px;padding:12px 22px;flex-wrap:wrap}
@@ -289,11 +291,11 @@ const demoBar=()=>LIVE?'':'<div class="demo">โหมดทดลอง: เล
 let dirty=false;
 async function route(){
  reset();const h=location.hash.slice(2).split('/');
- const isAdmin=['admin','edit','setup','host'].includes(h[0]);
+ const isAdmin=['admin','edit','setup','host','results','result'].includes(h[0]);
  app.innerHTML='<div class="ph"><div class="c mid0"><p class="mute">กำลังโหลด…</p></div></div>';
  try{const role=isAdmin?'host':'player';if(!DB||(LIVE&&DB.role!=role)){DB=(DBS[role]??=LIVE?await fireDB(role):localDB());DB.role=role}
   if(isAdmin){if(!await DB.admin())return loginView();
-   if(h[0]=='edit')return editView(h[1]);if(h[0]=='setup')return setupView(h[1]);if(h[0]=='host')return hostView(h[1]);return homeView()}
+   if(h[0]=='edit')return editView(h[1]);if(h[0]=='setup')return setupView(h[1]);if(h[0]=='host')return hostView(h[1]);if(h[0]=='results')return resultsView();if(h[0]=='result')return resultView(h[1]);return homeView()}
   return playerView()}catch(e){console.error(e);app.innerHTML=`<div class="ph"><div class="c mid0"><p class="big">เปิดไม่สำเร็จ</p><p>${esc(errText(e))}</p><button class="btn" onclick="location.reload()">ลองใหม่</button>${isAdmin&&LIVE?'<button class="btn g" id="lo">ออกจากระบบ</button>':''}</div></div>`;$('#lo')?.addEventListener('click',async()=>{await DB.logout();location.reload()})}}
 const DBS={};
 let skip=false;addEventListener('hashchange',e=>{if(skip){skip=false;return}if(dirty&&!confirm('ยังไม่ได้บันทึกควิซ ออกจากหน้านี้เลยไหม')){skip=true;location.href=e.oldURL;return}dirty=false;route()});
@@ -305,7 +307,7 @@ function loginView(){app.innerHTML=`<div class="ph"><form class="c"><div style="
 async function homeView(){
  const qs=(await DB.list('quizzes')).sort((a,b)=>(b.at||0)-(a.at||0));
  app.innerHTML=`${demoBar()}<div class="top"><div class="logo"><span>QuizTurbo</span></div><div class="sp"></div><a class="btn g" href="#/" target="_blank" style="text-decoration:none">หน้าผู้เล่น</a>${LIVE?'<button class="btn g" id="out">ออกจากระบบ</button>':''}</div>
- <div class="wrap"><div class="row"><h1 style="font-size:28px">ควิซของฉัน</h1><div class="sp"></div><button class="btn g" id="imp">นำเข้า Word/Excel</button><button class="btn" id="new">สร้างควิซ</button></div>
+ <div class="wrap"><div class="row"><h1 style="font-size:28px">ควิซของฉัน</h1><div class="sp"></div><a class="btn g" style="text-decoration:none" href="#/results">ผลการเล่น</a><button class="btn g" id="imp">นำเข้า Word/Excel</button><button class="btn" id="new">สร้างควิซ</button></div>
  ${qs.length?qs.map(q=>{const n=q.questions.filter(problem).length;return`<div class="qz"><div class="inf"><h3>${esc(q.title)||'ไม่มีชื่อ'}</h3><p class="mute">${q.questions.length} ข้อ${n?` · <span style="color:var(--bad)">ต้องแก้ ${n} ข้อ</span>`:''}</p></div><div class="row"><button class="btn d" data-x="${q.id}">ลบ</button><button class="btn g" data-c="${q.id}">ทำสำเนา</button><a class="btn g" style="text-decoration:none" href="#/edit/${q.id}">แก้ไข</a><button class="btn y" data-p="${q.id}" ${n||!q.questions.length?'disabled':''}>เปิดเกม</button></div></div>`}).join(''):`<div class="empty"><h2>ยังไม่มีควิซ</h2><p class="mute" style="margin:6px 0 16px">สร้างใหม่ นำเข้าข้อสอบเดิม หรือเริ่มจากตัวอย่าง 5 ข้อ</p><button class="btn y" id="smp">ใช้ควิซตัวอย่าง</button></div>`}</div>`;
  $('#out')?.addEventListener('click',async()=>{await DB.logout();route()});
  $('#new').onclick=()=>location.hash='#/edit/new';
@@ -315,8 +317,33 @@ async function homeView(){
  $$('[data-x]').forEach(b=>b.onclick=async()=>{const q=qs.find(x=>x.id==b.dataset.x);if(!confirm(`ลบควิซ "${q.title}" ถาวรไหม กู้คืนไม่ได้`))return;await DB.del('quizzes/'+q.id);for(const x of q.questions)if(x.img)await DB.del('images/'+x.img);homeView()});
  $$('[data-c]').forEach(b=>b.onclick=async()=>{b.disabled=true;const q=clean(qs.find(x=>x.id==b.dataset.c));delete q.id;q.title+=' (สำเนา)';q.at=Date.now();for(const x of q.questions){x.id=rid();if(x.img){const d=await DB.get('images/'+x.img);x.img=null;if(d){x.img=rid();await DB.set('images/'+x.img,d)}}}await DB.set('quizzes/'+rid(),q);homeView()});
  sweep().catch(()=>{})}
-let swept=false;async function sweep(){if(swept)return;swept=true;for(const g of(await DB.list('games',['createdAt','<',Date.now()-864e5])).slice(0,5))await wipe(g.id)}
+let swept=false;async function sweep(){if(swept)return;swept=true;for(const g of(await DB.list('games',['createdAt','<',Date.now()-864e5])).slice(0,5)){if(g.q>=0)await saveResult(g.id);await wipe(g.id)}}
 async function wipe(pin){for(const c of['answers','players','private'])await Promise.all((await DB.list(`games/${pin}/${c}`)).map(d=>DB.del(`games/${pin}/${c}/${d.id}`)));await DB.del('games/'+pin)}
+// รวมคำตอบทั้งเกมเป็นผลถาวร: results = สรุปสำหรับหน้ารายการ, resultData = คำตอบรายคน (id เดิมเสมอ บันทึกซ้ำได้ไม่เบิ้ล)
+async function saveResult(pin){
+ const G=await DB.get('games/'+pin);if(!G)return;const id=pin+'_'+G.createdAt,pv=await DB.list(`games/${pin}/private`),pl=await DB.list(`games/${pin}/players`);
+ const qs=pv.find(d=>d.id=='quiz')?.questions,logs=pv.filter(d=>d.id!='quiz').sort((a,b)=>a.q-b.q);if(!qs||!logs.length)return;
+ const seen={},players=pl.sort((a,b)=>(a.at||0)-(b.at||0)).map(p=>{const k=norm(p.name),n=seen[k]=(seen[k]||0)+1,ans=logs.map(l=>{const x=l.r[p.id];return x?{a:x[0],ms:x[1],g:x[2],k:x[3]}:null});return{name:n>1?`${p.name} (${n})`:p.name,team:p.team||'',score:ans.reduce((t,x)=>t+(x?.g||0),0),right:ans.filter(x=>x?.k==1).length,ans}}).sort((a,b)=>b.score-a.score);
+ players.forEach((x,i)=>x.rank=i&&players[i-1].score==x.score?players[i-1].rank:i+1);
+ const questions=logs.map(l=>{const q=qs[l.q];return{type:q.type,text:q.text,opts:q.opts,correct:q.correct,mult:q.mult}}),scored=questions.filter(q=>q.type!='poll').length;
+ await DB.set('resultData/'+id,clean({questions,players}));
+ await DB.set('results/'+id,{title:G.title,at:G.createdAt,players:players.length,done:logs.length,total:G.total,scored,winner:players[0]?.name||'',teams:G.teams.length>0,teamRes:G.teamRes||[]});return id}
+const when=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+const ansLabel=(q,a)=>a==null?'ไม่ได้ตอบ':q.type=='type'?String(a):`${TH[a]}. ${q.opts[a]??''}`;
+async function resultsView(){
+ const L=(await DB.list('results')).sort((a,b)=>b.at-a.at);
+ app.innerHTML=`${demoBar()}<div class="top"><a class="btn g" style="text-decoration:none" href="#/admin">กลับ</a><b>ผลการเล่น</b></div><div class="wrap">${L.map(x=>`<div class="qz" style="margin:0 0 12px"><div class="inf"><h3>${esc(x.title)}</h3><p class="mute">${when(x.at)} · ผู้เล่น ${x.players} คน · ${x.done<x.total?`เล่นถึงข้อ ${x.done} จาก ${x.total}`:x.total+' ข้อ'}${x.winner?` · ที่ 1 ${esc(x.winner)}`:''}</p></div><div class="row"><button class="btn d" data-x="${x.id}">ลบ</button><a class="btn" style="text-decoration:none" href="#/result/${x.id}">ดูคำตอบ</a></div></div>`).join('')||'<div class="empty"><h2>ยังไม่มีผลการเล่น</h2><p class="mute">เมื่อเล่นจบเกม คำตอบของทุกคนจะมาอยู่ที่นี่</p></div>'}</div>`;
+ $$('[data-x]').forEach(b=>b.onclick=async()=>{const x=L.find(l=>l.id==b.dataset.x);if(!confirm(`ลบผลของ "${x.title}" (${when(x.at)}) ถาวรไหม กู้คืนไม่ได้`))return;try{await DB.del('resultData/'+x.id);await DB.del('results/'+x.id);resultsView()}catch(e){toast(errText(e))}})}
+async function resultView(id){
+ const[R,D]=await Promise.all([DB.get('results/'+id),DB.get('resultData/'+id)]);if(!R||!D){toast('ไม่พบผลนี้');location.hash='#/results';return}
+ const C=k=>k==1?'var(--ok)':k==0?'var(--bad)':'var(--mute)',mark=x=>x?.k==1?'✓ ':x?.k==0?'✗ ':'';let tab='p';
+ const key=q=>q.type=='poll'?'':q.type=='type'?q.opts.join(' / '):q.correct.map(i=>ansLabel(q,i)).join(', ');
+ const draw=()=>{app.innerHTML=`${demoBar()}<div class="top"><a class="btn g" style="text-decoration:none" href="#/results">กลับ</a><b style="overflow-wrap:anywhere;min-width:0">${esc(R.title)}</b></div><div class="wrap"><p class="mute">${when(R.at)} · ผู้เล่น ${R.players} คน · ${R.done} ข้อ</p>${R.teamRes.length?`<p style="margin-top:6px;font-weight:600">ทีม: ${R.teamRes.map(t=>`${t.rank}. ${esc(t.name)} (${fmt(t.score)})`).join(' · ')}</p>`:''}
+  <div class="row" style="margin:16px 0 4px"><button class="btn ${tab=='p'?'':'g'}" data-t="p" aria-pressed="${tab=='p'}">รายคน</button><button class="btn ${tab=='q'?'':'g'}" data-t="q" aria-pressed="${tab=='q'}">รายข้อ</button></div>
+  ${tab=='p'?D.players.map(p=>`<details class="rs"><summary><span class="num">${p.rank}</span><span class="nm">${esc(p.name)}${p.team?`<small class="mute"> ${esc(p.team)}</small>`:''}</span><span class="mute">ถูก ${p.right}/${R.scored}</span><b>${fmt(p.score)}</b></summary>${D.questions.map((q,i)=>{const x=p.ans[i];return`<div class="an"><p style="font-weight:600">${i+1}. ${esc(q.text)||'(คำถามเป็นรูป)'}</p><p style="color:${C(x?.k)}">${mark(x)}${esc(ansLabel(q,x?.a))}</p><p class="mute">${x?.a!=null?`${(x.ms/1000).toFixed(1)} วินาที${q.type=='poll'?'':` · ${fmt(x.g)} คะแนน`}`:''}${x?.k!=1&&key(q)?`${x?.a!=null?' · ':''}เฉลย: ${esc(key(q))}`:''}</p></div>`}).join('')}</details>`).join('')
+  :D.questions.map((q,i)=>{const g={},all=D.players.map(p=>({n:p.name,...(p.ans[i]||{a:null,k:2})}));if(q.type!='type')q.opts.forEach((o,j)=>g[ansLabel(q,j)]={k:q.type=='poll'?3:q.correct.includes(j)?1:0,l:[]});for(const x of all){const t=ansLabel(q,x.a);(g[t]??={k:x.k,l:[]}).l.push(x.n)}const ok=all.filter(x=>x.k==1).length;
+   return`<div class="ed"><p class="row"><span class="num">${i+1}</span>${q.type=='poll'?'<span class="mute">โพล</span>':`<b>ตอบถูก ${ok}/${all.length} คน (${Math.round(ok/Math.max(1,all.length)*100)}%)</b>`}</p><p style="font-weight:600;white-space:pre-line;overflow-wrap:anywhere">${esc(q.text)||'(คำถามเป็นรูป)'}</p>${Object.entries(g).map(([t,x])=>`<div class="an"><p style="color:${C(x.k)};font-weight:600">${mark(x)}${esc(t)} · ${x.l.length} คน</p><p class="mute">${x.l.map(esc).join(', ')}</p></div>`).join('')}</div>`}).join('')}</div>`;
+  $$('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()})};draw()}
 let pending=null;
 async function editView(id){
  let Q=id!='new'?await DB.get('quizzes/'+id):null;if(id!='new'&&!Q){location.hash='#/admin';return}
@@ -409,11 +436,12 @@ async function hostView(pin){
   unA?.();const at=cur;unA=DB.watchCol(`games/${pin}/answers`,['q','==',at],l=>{if(cur!=at||my!=tk)return;A={};l.forEach(a=>A[a.uid]=a);const n=P.filter(p=>A[p.id]).length,e=$('#an');if(e)e.textContent=n;if(P.length&&n>=P.length)close()})}
  const tiles=(q,rev,cnt)=>`<div class="tiles">${q.opts.map((o,i)=>`<div class="tile b${i} ${rev&&q.type!='poll'&&!q.correct.includes(i)?'no':''}"><b>${TH[i]}</b><span>${esc(o)}</span>${rev&&q.correct.includes(i)?'<span class="cnt" style="flex:none">✓</span>':''}</div>`).join('')}</div>`;
  const right=(q,a)=>q.type=='type'?q.opts.some(o=>norm(o)==norm(a)):q.correct.includes(a);
- async function finish(){tk++;const my=tk;phase='closing';Snd.stop();const q=qs[cur];prev=Object.fromEntries([...ranked(),...teamRank()].map(x=>[x.id,x.score]));const got={};
+ async function finish(){tk++;const my=tk;phase='closing';Snd.stop();const q=qs[cur];prev=Object.fromEntries([...ranked(),...teamRank()].map(x=>[x.id,x.score]));const got={},log={};
   for(const p of P){const a=A[p.id],s=S[p.id]??={score:0,streak:0};let g=0,k=2;if(q.type=='poll')k=a?3:2;else if(a){let ms=Math.max(0,+a.ms||0);const sv=a.at&&G.startedAt?a.at-G.startedAt:ms;if(ms<sv-4000)ms=sv; /* กันส่งเวลาปลอม */
      k=right(q,a.a)?1:0;if(k)g=ms<500?1000:Math.round(1000*(1-Math.min(1,ms/(q.time*1000))/2));g*=q.mult}
-   if(q.type!='poll')s.streak=k==1?s.streak+1:0;s.score+=g;got[p.id]=[g,k]}
+   if(q.type!='poll')s.streak=k==1?s.streak+1:0;s.score+=g;got[p.id]=[g,k];log[p.id]=[a?.a??null,a?Math.min(q.time*1000,Math.max(0,Math.round(+a.ms||0))):0,g,k]}
   const res={};ranked().forEach(x=>res[x.id]=[x.score,x.rank,...got[x.id],x.streak]);
+  const lg=()=>DB.set(`games/${pin}/private/a${cur}`,{q:cur,r:log});await lg().catch(()=>wait(800).then(lg)).catch(e=>toast(errText(e)));if(my!=tk)return;
   await up({status:'answer',res,correct:q.type=='type'?[]:q.correct,ansText:q.type=='poll'?'':q.type=='type'?q.opts[0]:q.correct.map(i=>`${TH[i]}. ${q.opts[i]}`).join(', ')});if(my!=tk)return;Snd.hit('go');reveal()}
  function reveal(){phase='answer';const q=qs[cur],v=P.map(p=>A[p.id]).filter(Boolean);let mid;
   if(q.type=='type'){const m={};for(const a of v){const k=norm(a.a);(m[k]??={t:a.a,n:0,ok:right(q,a.a)}).n++}const top=Object.values(m).sort((a,b)=>b.ok-a.ok||b.n-a.n).slice(0,12);mid=`<div><p style="text-align:center;font-size:30px;font-weight:700;margin-bottom:18px">คำตอบ: ${esc(q.opts[0])}</p><div class="words">${top.map(x=>`<span class="${x.ok?'on':''}">${esc(x.t)} × ${x.n}</span>`).join('')||'<p>ไม่มีคนตอบ</p>'}</div></div>`}
@@ -422,11 +450,12 @@ async function hostView(pin){
  function lanes(l,from){const mx=Math.max(1,...l.map(x=>x.score));return l.map(x=>`<div class="lane"><span class="r">${x.rank}</span><div class="t"><i data-w="${x.score/mx}" style="transform:scaleX(${from?(from[x.id]||0)/mx:0})"></i><span>${esc(x.name)}</span>${x.team?`<small>${esc(x.team)}</small>`:x.n?`<small>${x.n} คน</small>`:''}${x.streak>2?`<small>ถูกติดกัน ${x.streak} ข้อ</small>`:''}</div><span class="s">${fmt(x.score)}</span></div>`).join('')}
  const grow=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>$$('.lane i').forEach(e=>e.style.transform=`scaleX(${e.dataset.w})`)));
  function board(team=!!G.teams.length){phase='board';const l=(team?teamRank():ranked()).slice(0,team?8:5);paint(`${bar(label(),'ข้อต่อไป')}<div class="main"><div class="row"><h1 style="font-size:clamp(26px,3.6vw,48px)">${team?'อันดับทีม':'อันดับผู้เล่น'}</h1><div class="sp"></div>${G.teams.length?`<button class="btn g" id="tg">${team?'ดูรายคน':'ดูทีม'}</button>`:''}</div><div class="dash"></div><div>${lanes(l,prev)}</div></div>`,()=>ready(cur+1));$('#tg')?.addEventListener('click',()=>board(!team));grow()}
- async function finale(rec){tk++;phase='end';unA?.();const r=ranked(),t=teamRank();if(!rec){const res={};r.forEach(x=>res[x.id]=[x.score,x.rank,0,2,0]);await up({status:'end',res,teamRes:t.map(x=>({name:x.name,score:x.score,rank:x.rank}))})}
+ let saved=null;const store=()=>saved=saveResult(pin).then(()=>true,e=>{console.error(e);toast(/permission/.test(e.code)?'ยังบันทึกคำตอบไม่ได้: เพิ่มกฎ results ใน Firestore Rules ก่อน':'ยังบันทึกคำตอบไม่ได้: '+errText(e));return false});
+ async function finale(rec){tk++;phase='end';unA?.();const r=ranked(),t=teamRank();if(!rec){const res={};r.forEach(x=>res[x.id]=[x.score,x.rank,0,2,0]);await up({status:'end',res,teamRes:t.map(x=>({name:x.name,score:x.score,rank:x.rank}))})}store();
   const L=G.teams.length?t:r,b=(x,i)=>`<div class="p${i}">${x?`<h2>${esc(x.name)}</h2><p>${fmt(x.score)}</p><div class="bx">${i}</div>`:''}</div>`;
   paint(`${bar(esc(G.title),'ดูอันดับทั้งหมด')}<div class="main"><h1 style="text-align:center;font-size:clamp(28px,4vw,54px)">${G.teams.length?'ทีมผู้ชนะ':'ผู้ชนะ'}</h1><div class="pod">${b(L[1],2)}${b(L[0],1)}${b(L[2],3)}</div></div>`,()=>final());
   const show=i=>{const e=$('.pod .p'+i);if(e)e.classList.add('on')};Snd.hit('roll');T(1300,()=>{show(3);Snd.hit('go');T(1200,()=>{Snd.hit('roll');T(1300,()=>{show(2);Snd.hit('go');T(1200,()=>{Snd.hit('roll');T(1700,()=>{show(1);Snd.hit('win');confetti()})})})})})}
- function final(){tk++;phase='final';const t=teamRank(),r=ranked();paint(`${bar(esc(G.title),'จบเกม')}<div class="main">${G.teams.length?`<h2 style="font-size:30px">ทีม</h2><div>${lanes(t)}</div>`:''}<h2 style="font-size:30px">รายคน</h2><div>${lanes(r.map(x=>({...x,streak:0})))}</div></div>`,async()=>{if(!confirm('ปิดห้องนี้ไหม อันดับจะไม่ถูกเก็บไว้')){final();return}reset();await wipe(pin).catch(()=>{});location.hash='#/admin'});grow()}
+ function final(){tk++;phase='final';const t=teamRank(),r=ranked();paint(`${bar(esc(G.title),'จบเกม')}<div class="main">${G.teams.length?`<h2 style="font-size:30px">ทีม</h2><div>${lanes(t)}</div>`:''}<h2 style="font-size:30px">รายคน</h2><div>${lanes(r.map(x=>({...x,streak:0})))}</div></div>`,async()=>{let ok=await saved;if(!ok)ok=await store();if(!ok&&!confirm('ยังบันทึกคำตอบไม่สำเร็จ ถ้าปิดห้องตอนนี้คำตอบจะหายถาวร ปิดเลยไหม')){final();return}reset();await wipe(pin).catch(()=>{});location.hash=ok?`#/result/${pin}_${G.createdAt}`:'#/admin'});grow()}
  // เริ่ม หรือกู้เกมหลังรีเฟรช
  track(DB.watch('games/'+pin,g=>{if(g)G=g}));
  await new Promise(ok=>{let first=true;track(DB.watchCol(`games/${pin}/players`,null,l=>{P=l;if(first){first=false;ok()}roster()}))});
