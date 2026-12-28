@@ -1,0 +1,16 @@
+// วางค่า firebaseConfig จาก Firebase Console ลงตรงนี้ (Project settings > Your apps > Web app)
+// ถ้ายังเว้นว่าง แอปจะทำงานใน "โหมดทดลอง" เล่นได้เฉพาะหลายแท็บในเบราว์เซอร์เดียวกัน
+window.FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+// รายชื่อทีม/สาขาเริ่มต้น (แก้ทีหลังตอนเปิดเกมได้)
+window.DEFAULT_TEAMS = [
+  "มาบตาพุด", "ระยอง", "บ้านค่าย", "นิคมพัฒนา",
+  "โรงงานระยอง", "โรงงานปลวกแดง", "ซีเค", "ปลวกแดง"
+];
