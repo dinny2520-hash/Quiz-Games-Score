@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a5a43">
-<title>ชิงไว ควิซแข่งกันสด</title>
+<title>QuizTurbo ควิซแข่งกันสด</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -300,11 +300,11 @@ let skip=false;addEventListener('hashchange',e=>{if(skip){skip=false;return}if(d
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 
 /* ---------- หน้าคนจัด ---------- */
-function loginView(){app.innerHTML=`<div class="ph"><form class="c"><div style="text-align:center"><div class="logo"><span>ชิงไว</span></div></div><h1 style="text-align:center;font-size:24px">เข้าสู่ระบบคนจัดเกม</h1><label class="f">อีเมล<input class="in" type="email" name="e" autocomplete="username" required></label><label class="f">รหัสผ่าน<input class="in" type="password" name="p" autocomplete="current-password" required></label><button class="btn">เข้าสู่ระบบ</button><a href="#/" class="mute" style="text-align:center">ไปหน้าผู้เล่น</a></form></div>`;
+function loginView(){app.innerHTML=`<div class="ph"><form class="c"><div style="text-align:center"><div class="logo"><span>QuizTurbo</span></div></div><h1 style="text-align:center;font-size:24px">เข้าสู่ระบบคนจัดเกม</h1><label class="f">อีเมล<input class="in" type="email" name="e" autocomplete="username" required></label><label class="f">รหัสผ่าน<input class="in" type="password" name="p" autocomplete="current-password" required></label><button class="btn">เข้าสู่ระบบ</button><a href="#/" class="mute" style="text-align:center">ไปหน้าผู้เล่น</a></form></div>`;
  $('form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=$('.btn',f);b.disabled=true;try{await DB.login(f.e.value.trim(),f.p.value);route()}catch(x){toast(errText(x));b.disabled=false}}}
 async function homeView(){
  const qs=(await DB.list('quizzes')).sort((a,b)=>(b.at||0)-(a.at||0));
- app.innerHTML=`${demoBar()}<div class="top"><div class="logo"><span>ชิงไว</span></div><div class="sp"></div><a class="btn g" href="#/" target="_blank" style="text-decoration:none">หน้าผู้เล่น</a>${LIVE?'<button class="btn g" id="out">ออกจากระบบ</button>':''}</div>
+ app.innerHTML=`${demoBar()}<div class="top"><div class="logo"><span>QuizTurbo</span></div><div class="sp"></div><a class="btn g" href="#/" target="_blank" style="text-decoration:none">หน้าผู้เล่น</a>${LIVE?'<button class="btn g" id="out">ออกจากระบบ</button>':''}</div>
  <div class="wrap"><div class="row"><h1 style="font-size:28px">ควิซของฉัน</h1><div class="sp"></div><button class="btn g" id="imp">นำเข้า Word/Excel</button><button class="btn" id="new">สร้างควิซ</button></div>
  ${qs.length?qs.map(q=>{const n=q.questions.filter(problem).length;return`<div class="qz"><div class="inf"><h3>${esc(q.title)||'ไม่มีชื่อ'}</h3><p class="mute">${q.questions.length} ข้อ${n?` · <span style="color:var(--bad)">ต้องแก้ ${n} ข้อ</span>`:''}</p></div><div class="row"><button class="btn d" data-x="${q.id}">ลบ</button><button class="btn g" data-c="${q.id}">ทำสำเนา</button><a class="btn g" style="text-decoration:none" href="#/edit/${q.id}">แก้ไข</a><button class="btn y" data-p="${q.id}" ${n||!q.questions.length?'disabled':''}>เปิดเกม</button></div></div>`}).join(''):`<div class="empty"><h2>ยังไม่มีควิซ</h2><p class="mute" style="margin:6px 0 16px">สร้างใหม่ นำเข้าข้อสอบเดิม หรือเริ่มจากตัวอย่าง 5 ข้อ</p><button class="btn y" id="smp">ใช้ควิซตัวอย่าง</button></div>`}</div>`;
  $('#out')?.addEventListener('click',async()=>{await DB.logout();route()});
@@ -439,7 +439,7 @@ async function playerView(){
  const uid=await DB.player(),store=k=>{try{return(LIVE?localStorage:sessionStorage).getItem('cw-'+k)||''}catch{return''}},save=(k,v)=>{try{(LIVE?localStorage:sessionStorage).setItem('cw-'+k,v)}catch{}};
  const urlPin=(new URLSearchParams(location.search).get('pin')||'').replace(/\D/g,'').slice(0,6);let me=null;
  const shell=(cls,inner,foot='')=>{app.innerHTML=`<div class="ph ${cls}">${foot=='demo'?demoBar():''}${inner}${foot&&foot!='demo'?foot:''}</div>`};
- function askPin(v=''){shell('grn dark',`<form class="c"><div style="text-align:center"><div class="logo" style="font-size:34px"><span>ชิงไว</span></div></div><input class="in pinin" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Game PIN" aria-label="Game PIN" value="${esc(v)}"><button class="btn y" style="font-size:20px;min-height:56px">เข้าเกม</button><a href="#/admin" style="color:#fff;text-align:center;font-size:14px;padding:10px">สำหรับคนจัดเกม</a></form>`,'demo');
+ function askPin(v=''){shell('grn dark',`<form class="c"><div style="text-align:center"><div class="logo" style="font-size:34px"><span>QuizTurbo</span></div></div><input class="in pinin" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Game PIN" aria-label="Game PIN" value="${esc(v)}"><button class="btn y" style="font-size:20px;min-height:56px">เข้าเกม</button><a href="#/admin" style="color:#fff;text-align:center;font-size:14px;padding:10px">สำหรับคนจัดเกม</a></form>`,'demo');
   $('form').onsubmit=async e=>{e.preventDefault();const p=$('.pinin').value.replace(/\D/g,'');if(p.length!=6)return toast('PIN มี 6 หลัก');const b=$('.btn');b.disabled=true;try{await enter(p)}catch(x){toast(errText(x))}b.disabled=false}}
  async function enter(pin){const g=await DB.get('games/'+pin);if(!g){toast('ไม่พบเกมนี้ ตรวจ PIN อีกครั้ง');if(!$('.pinin'))askPin();return}
   const mine=await DB.get(`games/${pin}/players/${uid}`);if(mine){me=mine;return play(pin)}
